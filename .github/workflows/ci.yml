@@ -47,12 +47,12 @@ jobs:
         run: sha256sum --check scripts/TOOLING.sha256 scripts/TOOLING.seal
       - name: Docs parity — nothing named that does not exist
         run: ./scripts/docs-parity.sh
+      # cerase-core's install action, copied here by its sync-tooling.sh and
+      # vouched for by the pin check above: the release download first, then
+      # the image of the same version on ghcr.io when github.com is down.
       - name: Install gitleaks
-        run: |
-          set -euo pipefail
-          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors \
-            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
-            | sudo tar -xz -C /usr/local/bin gitleaks
-          gitleaks version
+        uses: ./.github/actions/install-gitleaks
+        with:
+          version: ${{ env.GITLEAKS_VERSION }}
       - name: Secret scan over the whole history
         run: gitleaks detect --source . --redact --verbose --no-banner --exit-code 1
