@@ -133,6 +133,12 @@ describe('HTTP session lifecycle ↔ AuthSystem.sessions', () => {
 // ---------------------------------------------------------------------------
 
 describe('HTTP idle timeout ↔ AuthSystem.sessions', () => {
+  // Long enough that the session is still there when initSession returns, even
+  // when a CPU limit pauses the process for most of each 100 ms period, as a
+  // CI runner's does. With 50 ms the timer could fire first.
+  const IDLE_TIMEOUT_MS = 2_000;
+  const EVICTION_BOUND_MS = 10_000;
+
   let httpServer: HttpServer;
   let baseUrl: string;
   let httpSessions: Map<string, any>;
@@ -140,7 +146,7 @@ describe('HTTP idle timeout ↔ AuthSystem.sessions', () => {
 
   before(async () => {
     mod = await setupMocks();
-    const result = mod.createHttpApp('127.0.0.1', { sessionIdleTimeoutMs: 50 });
+    const result = mod.createHttpApp('127.0.0.1', { sessionIdleTimeoutMs: IDLE_TIMEOUT_MS });
     httpSessions = result.sessions;
     const started = await startServer(result.app);
     httpServer = started.httpServer;
@@ -161,8 +167,12 @@ describe('HTTP idle timeout ↔ AuthSystem.sessions', () => {
     const sid = await initSession(baseUrl);
     assert.ok(sys.sessions.get(sid));
 
-    // Wait past the 50ms idle timeout + a small buffer.
-    await new Promise((r) => setTimeout(r, 200));
+    // Poll until the timer has evicted the entry, up to a bound, so the case
+    // waits as long as a loaded machine needs and no longer.
+    const deadline = Date.now() + EVICTION_BOUND_MS;
+    while (sys.sessions.get(sid) !== undefined && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 25));
+    }
 
     assert.equal(sys.sessions.get(sid), undefined, 'idle eviction should clear SessionStore entry');
   });
