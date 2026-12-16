@@ -9,6 +9,7 @@
   "install": {
     "command": "node /opt/cerase-google-workspace-mcp/dist/index.js"
   },
+  "hosts": ["www.googleapis.com", "docs.googleapis.com", "sheets.googleapis.com", "slides.googleapis.com", "forms.googleapis.com", "oauth2.googleapis.com", "docs.google.com", "*.googleusercontent.com"],
   "auth": {
     "kind": "oauth2",
     "provider": "google",
