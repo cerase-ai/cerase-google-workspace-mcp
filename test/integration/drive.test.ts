@@ -376,12 +376,41 @@ describe('Drive tools', () => {
   // --- createFolder ---
   describe('createFolder', () => {
     it('happy path', async () => {
+      ctx.mocks.drive.service.files.list._setImpl(async () => ({ data: { files: [] } }));
       ctx.mocks.drive.service.files.create._setImpl(async () => ({
-        data: { id: 'folder-1', name: 'New Folder' },
+        data: { id: 'folder-1', name: 'New Folder', webViewLink: 'https://drive.google.com/drive/folders/folder-1' },
       }));
       const res = await callTool(ctx.client, 'createFolder', { name: 'New Folder' });
-      assert.ok(res.content[0].text!.includes('New Folder'));
       assert.equal(res.isError, false);
+      assert.equal(res.content[0].text, 'Created folder: New Folder\nID: folder-1\nLink: https://drive.google.com/drive/folders/folder-1');
+      ctx.mocks.drive.service.files.create._resetImpl();
+      ctx.mocks.drive.service.files.list._resetImpl();
+    });
+
+    it('answers the folder URL when Drive returns no webViewLink', async () => {
+      ctx.mocks.drive.service.files.list._setImpl(async () => ({ data: { files: [] } }));
+      ctx.mocks.drive.service.files.create._setImpl(async () => ({
+        data: { id: 'folder-2', name: 'Fallback Folder' },
+      }));
+      const res = await callTool(ctx.client, 'createFolder', { name: 'Fallback Folder' });
+      assert.equal(res.isError, false);
+      assert.equal(res.content[0].text, 'Created folder: Fallback Folder\nID: folder-2\nLink: https://drive.google.com/drive/folders/folder-2');
+      ctx.mocks.drive.service.files.create._resetImpl();
+      ctx.mocks.drive.service.files.list._resetImpl();
+    });
+
+    it('names the existing folder with its link when one already has that name', async () => {
+      ctx.mocks.drive.service.files.list._setImpl(async () => ({
+        data: { files: [{ id: 'existing-folder-1', name: 'New Folder', mimeType: 'application/vnd.google-apps.folder' }] },
+      }));
+      const res = await callTool(ctx.client, 'createFolder', { name: 'New Folder' });
+      assert.equal(res.isError, true);
+      assert.equal(
+        res.content[0].text,
+        'Error: A folder named "New Folder" already exists in this location. Folder ID: existing-folder-1\nLink: https://drive.google.com/drive/folders/existing-folder-1'
+      );
+      assert.equal(ctx.mocks.drive.tracker.getCalls('files.create').length, 0);
+      ctx.mocks.drive.service.files.list._resetImpl();
     });
 
     it('validation error', async () => {

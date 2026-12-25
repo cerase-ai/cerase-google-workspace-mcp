@@ -28,13 +28,38 @@ describe('Sheets tools', () => {
     it('happy path', async () => {
       ctx.mocks.drive.service.files.list._setImpl(async () => ({ data: { files: [] } }));
       ctx.mocks.sheets.service.spreadsheets.create._setImpl(async () => ({
-        data: { spreadsheetId: 'sheet-new' },
+        data: {
+          spreadsheetId: 'sheet-new',
+          spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/sheet-new/edit',
+        },
       }));
       const res = await callTool(ctx.client, 'createGoogleSheet', {
         name: 'My Sheet', data: [['A', 'B'], ['1', '2']],
       });
       assert.equal(res.isError, false);
-      assert.ok(res.content[0].text!.includes('My Sheet'));
+      assert.equal(
+        res.content[0].text,
+        'Created Google Sheet: My Sheet\nID: sheet-new\nLink: https://docs.google.com/spreadsheets/d/sheet-new/edit'
+      );
+      ctx.mocks.sheets.service.spreadsheets.create._resetImpl();
+      ctx.mocks.drive.service.files.list._resetImpl();
+    });
+
+    it('answers the spreadsheet URL when the API returns no spreadsheetUrl', async () => {
+      ctx.mocks.drive.service.files.list._setImpl(async () => ({ data: { files: [] } }));
+      ctx.mocks.sheets.service.spreadsheets.create._setImpl(async () => ({
+        data: { spreadsheetId: 'sheet-2' },
+      }));
+      const res = await callTool(ctx.client, 'createGoogleSheet', {
+        name: 'Fallback Sheet', data: [['A']],
+      });
+      assert.equal(res.isError, false);
+      assert.equal(
+        res.content[0].text,
+        'Created Google Sheet: Fallback Sheet\nID: sheet-2\nLink: https://docs.google.com/spreadsheets/d/sheet-2/edit'
+      );
+      ctx.mocks.sheets.service.spreadsheets.create._resetImpl();
+      ctx.mocks.drive.service.files.list._resetImpl();
     });
 
     it('validation error', async () => {

@@ -30,6 +30,11 @@ already connected to upstream works without being connected again.
   `forms.body` and `forms.responses.readonly`; every Forms method also accepts `drive`, so an account
   already connected with `drive` reaches Forms without being connected again. The Google Cloud
   project behind the OAuth client needs the Google Forms API enabled.
+- **Links in what a tool made.** `createFolder` and `createGoogleSheet` add a `Link:` line to
+  their answer: the folder's `webViewLink`, or `https://drive.google.com/drive/folders/<id>` when
+  Drive returns none, and the sheet's `spreadsheetUrl`, or
+  `https://docs.google.com/spreadsheets/d/<id>/edit` when it is missing. The "already exists" error
+  of a folder carries the folder's link too.
 - **Dependencies.** googleapis 189, google-auth-library 11, the MCP SDK 1.32 and zod 4, so
   `npm audit` reports nothing; ESLint is gone because typescript-eslint has no fixed release.
 - **Packaging.** The package is named `cerase-google-workspace-mcp`, is private on npm, and carries a

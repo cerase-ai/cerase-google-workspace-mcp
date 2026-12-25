@@ -1108,7 +1108,8 @@ export async function handleTool(
       if (existingFolderId) {
         return errorResponse(
           `A folder named "${data.name}" already exists in this location. ` +
-          `Folder ID: ${existingFolderId}`
+          `Folder ID: ${existingFolderId}\n` +
+          `Link: https://drive.google.com/drive/folders/${existingFolderId}`
         );
       }
       const folderMetadata = {
@@ -1133,7 +1134,7 @@ export async function handleTool(
       return {
         content: [{
           type: "text",
-          text: `Created folder: ${folder.data.name}\nID: ${folder.data.id}`
+          text: `Created folder: ${folder.data.name}\nID: ${folder.data.id}\nLink: ${folder.data.webViewLink || `https://drive.google.com/drive/folders/${folder.data.id}`}`
         }],
         isError: false
       };

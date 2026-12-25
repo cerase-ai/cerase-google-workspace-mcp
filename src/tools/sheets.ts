@@ -1089,7 +1089,7 @@ export async function handleTool(
       );
 
       return {
-        content: [{ type: "text", text: `Created Google Sheet: ${a.name}\nID: ${spreadsheet.data.spreadsheetId}` }],
+        content: [{ type: "text", text: `Created Google Sheet: ${a.name}\nID: ${spreadsheet.data.spreadsheetId}\nLink: ${spreadsheet.data.spreadsheetUrl || `https://docs.google.com/spreadsheets/d/${spreadsheet.data.spreadsheetId}/edit`}` }],
         isError: false
       };
     }
